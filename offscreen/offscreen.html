@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Offscreen</title>
+</head>
+<body>
+<script src="../lib/languages.js"></script>
+<script src="../lib/config.js"></script>
+<script src="../lib/platformInfo.js"></script>
+<script src="../background/translationCache.js"></script>
+<script src="../background/translationService.js"></script>
+<script src="../background/textToSpeech.js"></script>
+<script>
+  // Offscreen page relays background features that need DOM/XHR/audio
+  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    // Background modules above have registered their own listeners.
+    // We just let them respond and mirror response back by default.
+    // If a listener needs async, it will return true itself.
+  });
+</script>
+</body>
+</html>
+

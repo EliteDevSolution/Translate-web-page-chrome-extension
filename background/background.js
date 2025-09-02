@@ -159,20 +159,20 @@ chrome.runtime.onInstalled.addListener(details => {
     }
 })
 
-function resetPageAction(tabId, forceShow = false) {
+function resetActionForTab(tabId, forceShow = false) {
     if (twpConfig.get("translateClickingOnce") === "yes" && !forceShow) {
-        chrome.pageAction.setPopup({
+        chrome.action.setPopup({
             popup: null,
             tabId
         })
     } else {
         if (twpConfig.get("useOldPopup") === "yes") {
-            chrome.pageAction.setPopup({
+            chrome.action.setPopup({
                 popup: "popup/old-popup.html",
                 tabId
             })
         } else {
-            chrome.pageAction.setPopup({
+            chrome.action.setPopup({
                 popup: "popup/popup.html",
                 tabId
             })
@@ -180,18 +180,18 @@ function resetPageAction(tabId, forceShow = false) {
     }
 }
 
-function resetBrowserAction(forceShow = false) {
+function resetGlobalAction(forceShow = false) {
     if (twpConfig.get("translateClickingOnce") === "yes" && !forceShow) {
-        chrome.browserAction.setPopup({
+        chrome.action.setPopup({
             popup: null
         })
     } else {
         if (twpConfig.get("useOldPopup") === "yes") {
-            chrome.browserAction.setPopup({
+            chrome.action.setPopup({
                 popup: "popup/old-popup.html"
             })
         } else {
-            chrome.browserAction.setPopup({
+            chrome.action.setPopup({
                 popup: "popup/popup.html"
             })
         }
@@ -202,32 +202,32 @@ if (typeof chrome.contextMenus !== "undefined") {
     chrome.contextMenus.create({
         id: "browserAction-showPopup",
         title: chrome.i18n.getMessage("btnShowPopup"),
-        contexts: ["browser_action"]
+        contexts: ["action"]
     })
     chrome.contextMenus.create({
         id: "pageAction-showPopup",
         title: chrome.i18n.getMessage("btnShowPopup"),
-        contexts: ["page_action"]
+        contexts: ["action"]
     })
     chrome.contextMenus.create({
         id: "never-translate",
         title: chrome.i18n.getMessage("btnNeverTranslate"),
-        contexts: ["browser_action", "page_action"]
+        contexts: ["action"]
     })
     chrome.contextMenus.create({
         id: "more-options",
         title: chrome.i18n.getMessage("btnMoreOptions"),
-        contexts: ["browser_action", "page_action"]
+        contexts: ["action"]
     })
     chrome.contextMenus.create({
         id: "browserAction-pdf-to-html",
         title: chrome.i18n.getMessage("msgPDFtoHTML"),
-        contexts: ["browser_action"]
+        contexts: ["action"]
     })
     chrome.contextMenus.create({
         id: "pageAction-pdf-to-html",
         title: chrome.i18n.getMessage("msgPDFtoHTML"),
-        contexts: ["page_action"]
+        contexts: ["action"]
     })
 
     const tabHasContentScript = {}
@@ -239,14 +239,14 @@ if (typeof chrome.contextMenus !== "undefined") {
                 action: "toggle-translation"
             }, checkedLastError)
         } else if (info.menuItemId == "translate-selected-text") {
-            if (chrome.pageAction && chrome.pageAction.openPopup && (!tabHasContentScript[tab.id] || tab.isInReaderMode)) {
-                chrome.pageAction.setPopup({
+            if (chrome.action && chrome.action.openPopup && (!tabHasContentScript[tab.id] || tab.isInReaderMode)) {
+                chrome.action.setPopup({
                     popup: "popup/popup-translate-text.html#text=" + encodeURIComponent(info.selectionText),
                     tabId: tab.id
                 })
-                chrome.pageAction.openPopup()
+                chrome.action.openPopup()
 
-                resetPageAction(tab.id)
+                resetActionForTab(tab.id)
             } else {
                 // a merda do chrome não suporte openPopup
                 chrome.tabs.sendMessage(tab.id, {
@@ -255,17 +255,17 @@ if (typeof chrome.contextMenus !== "undefined") {
                 }, checkedLastError)
             }
         } else if (info.menuItemId == "browserAction-showPopup") {
-            resetBrowserAction(true)
+            resetGlobalAction(true)
 
-            chrome.browserAction.openPopup()
+            chrome.action.openPopup()
 
-            resetBrowserAction()
+            resetGlobalAction()
         } else if (info.menuItemId == "pageAction-showPopup") {
-            resetPageAction(tab.id, true)
+            resetActionForTab(tab.id, true)
 
-            chrome.pageAction.openPopup()
+            chrome.action.openPopup()
 
-            resetPageAction(tab.id)
+            resetActionForTab(tab.id)
         } else if (info.menuItemId == "never-translate") {
             const hostname = new URL(tab.url).hostname
             twpConfig.addSiteToNeverTranslate(hostname)
@@ -275,8 +275,8 @@ if (typeof chrome.contextMenus !== "undefined") {
             })
         } else if (info.menuItemId == "browserAction-pdf-to-html") {
             const mimeType = tabToMimeType[tab.id]
-            if (mimeType && mimeType.toLowerCase() === "application/pdf" && typeof chrome.browserAction.openPopup !== 'undefined') {
-                chrome.browserAction.openPopup()
+            if (mimeType && mimeType.toLowerCase() === "application/pdf" && typeof chrome.action.openPopup !== 'undefined') {
+                chrome.action.openPopup()
             } else {
                 chrome.tabs.create({
                     url: "https://translatewebpages.org/"
@@ -284,8 +284,8 @@ if (typeof chrome.contextMenus !== "undefined") {
             }
         } else if (info.menuItemId == "pageAction-pdf-to-html") {
             const mimeType = tabToMimeType[tab.id]
-            if (mimeType && mimeType.toLowerCase() === "application/pdf" && typeof chrome.pageAction.openPopup !== 'undefined') {
-                chrome.pageAction.openPopup()
+            if (mimeType && mimeType.toLowerCase() === "application/pdf" && typeof chrome.action.openPopup !== 'undefined') {
+                chrome.action.openPopup()
             } else {
                 chrome.tabs.create({
                     url: "https://translatewebpages.org/"
@@ -343,15 +343,15 @@ if (typeof chrome.contextMenus !== "undefined") {
 
 twpConfig.onReady(() => {
     if (platformInfo.isMobile.any) {
-        chrome.tabs.query({}, tabs => tabs.forEach(tab => chrome.pageAction.hide(tab.id)))
+        chrome.tabs.query({}, tabs => tabs.forEach(tab => chrome.action.disable(tab.id)))
 
         chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
             if (changeInfo.status == "loading") {
-                chrome.pageAction.hide(tabId)
+                chrome.action.disable(tabId)
             }
         })
 
-        chrome.browserAction.onClicked.addListener(tab => {
+        chrome.action.onClicked.addListener(tab => {
             chrome.tabs.sendMessage(tab.id, {
                 action: "showPopupMobile"
             }, {
@@ -359,17 +359,7 @@ twpConfig.onReady(() => {
             }, checkedLastError)
         })
     } else {
-        if (chrome.pageAction) {
-            chrome.pageAction.onClicked.addListener(tab => {
-                if (twpConfig.get("translateClickingOnce") === "yes") {
-                    chrome.tabs.sendMessage(tab.id, {
-                        action: "toggle-translation"
-                    }, checkedLastError)
-                }
-            })
-
-        }
-        chrome.browserAction.onClicked.addListener(tab => {
+        chrome.action.onClicked.addListener(tab => {
             if (twpConfig.get("translateClickingOnce") === "yes") {
                 chrome.tabs.sendMessage(tab.id, {
                     action: "toggle-translation"
@@ -377,7 +367,7 @@ twpConfig.onReady(() => {
             }
         })
 
-        resetBrowserAction()
+        resetGlobalAction()
 
         twpConfig.onChanged((name, newvalue) => {
             switch (name) {
@@ -390,14 +380,14 @@ twpConfig.onReady(() => {
                         currentWindow: true,
                         active: true
                     }, tabs => {
-                        resetPageAction(tabs[0].id)
+                        resetActionForTab(tabs[0].id)
                     })
                     break
             }
         })
 
         //TODO veriricar porque chrome.theme.getCurrent não funciona, apenas browser.theme.getCurrent
-        if (chrome.pageAction && browser) {
+        if (chrome.action && browser) {
             let pageLanguageState = "original"
 
             let themeColorPopupText = null
@@ -457,16 +447,18 @@ twpConfig.onReady(() => {
             }
 
             function updateIcon(tabId) {
-                resetPageAction(tabId)
-                chrome.pageAction.setIcon({
-                    tabId: tabId,
-                    path: getSVGIcon()
-                })
+                resetActionForTab(tabId)
+                try {
+                    chrome.action.setIcon({
+                        tabId: tabId,
+                        path: getSVGIcon()
+                    })
+                } catch (e) { }
 
                 if (twpConfig.get("showButtonInTheAddressBar") == "no") {
-                    chrome.pageAction.hide(tabId)
+                    chrome.action.disable(tabId)
                 } else {
-                    chrome.pageAction.show(tabId)
+                    chrome.action.enable(tabId)
                 }
             }
 
